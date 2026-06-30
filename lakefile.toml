@@ -1,0 +1,11 @@
+name = "lean-streaming"
+version = "0.1.0"
+defaultTargets = ["Stream"]
+
+[[lean_lib]]
+name = "Stream"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.26.0"
