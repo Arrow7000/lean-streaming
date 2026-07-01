@@ -263,21 +263,7 @@ theorem nats_add_is_monoid : Monoid Nat Nat.add 0 :=
 
 
 
-
-def Even.add (a b : { n // Even n }) : { n' // Even n' } :=
-  ⟨a.1 + b.1, even_plus_even_eq_even a.2 b.2 ⟩
-
-
-
-/-- Cumbersome to work with subtypes. Probably easier to just make a separate Type for it and then have mappings back to Nat (total) and from Nat (not total, must return an option) -/
-theorem evens_add_is_monoid :
-  Monoid
-    { n // Even n }
-    Even.add
-    ⟨0, .is_zero⟩ := by sorry
-
-  -- { is_assoc  :=   nats_add_is_assoc,
-  --   is_id     :=   nats_add_zero_is_id }
+-- Monoid with identity hidden
 
 
 
@@ -286,28 +272,10 @@ theorem evens_add_is_monoid :
 
 
 
-/-- The data-carrying version of Monoid – includes the type, op, and id as contents + along with proofs of adherence to the monoid laws.
-
-For this reason though this must be a `Type 1`, because it contains a `Type 0` -/
-structure MonoidData : Type 1 where
-  s : Type
-  op : s → s → s
-  id : s
-  is_assoc {a b c : s} : op (op a b) c = op a (op b c)
-  is_id {a : s} : op a id = a ∧ op id a = a
 
 
 
-
-
-/-- The data-carrying version of Monoid, indexed over the carrier type – includes the op, and id as contents + along with proofs of adherence to the monoid laws.
-
-Because this doesn't contain a Type internally, but is only indexed over the carrier type, it can be a regular `Type 0`. -/
-structure MonoidData' (s : Type) : Type where
-  op : s → s → s
-  id : s
-  is_assoc {a b c : s} : op (op a b) c = op a (op b c)
-  is_id {a : s} : op a id = a ∧ op id a = a
+-- Prove monoid identity unique
 
 
 
@@ -315,53 +283,29 @@ structure MonoidData' (s : Type) : Type where
 
 
 
-structure Monoid'
-  (s : Type)
-  (op : s → s → s)
-  (is_assoc : ∀ {a b c : s}, op (op a b) c = op a (op b c))
-  : Prop where
-
-  -- is_id {a : s} : op a id = a ∧ op id a = a
-
--- theorem nat_add_is_assoc : ∀ {a b c : s}, op (op a b) c = op a (op b c) := by sorry
 
 
-theorem nats_add_is_monoid' : Monoid' Nat Nat.add _ := by sorry
+
+-- Get identity from Monoid prop
 
 
 
 
 
 
-def two_is_even : Even 2 := by sorry
-
-def three_is_even : Even 3 := by sorry
 
 
 
 
-def get_the_number : Even n → Nat
-  | .is_zero => 0
-  | .add_two n _ => n
-
-
-end NonMutual
+-- Groups?
 
 
 
 
 
-namespace Mutual
-
-mutual
-inductive Even : Nat → Prop
-  | is_zero : Even 0
-  | odd_inc : Odd n → Even (n+1)
 
 
-inductive Odd : Nat → Prop
-  | even_inc : Even n → Odd (n+1)
-end
 
 
-end Mutual
+
+-- Homomorphisms??
