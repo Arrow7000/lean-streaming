@@ -175,9 +175,66 @@ theorem even_plus_even_eq_even : Even a → Even b → Even (a+b) := by
 
 
 
-structure Monoid (s : Type) (op : s → s → s) (id : s) : Prop where
-  is_assoc {a b c : s} : op (op a b) c = op a (op b c)
-  is_id {a : s} : op a id = a ∧ op id a = a
+-- structure Monoid (s : Type) (op : s → s → s) (identity : s) : Prop where
+--   is_assoc {a b c : s} : op (op a b) c = op a (op b c)
+--   is_id {a : s} : op a identity = a ∧ op identity a = a
+
+
+
+
+
+
+-- structure Monoid (s : Type) (op : s → s → s) : Type where
+--   identity : s
+--   is_assoc {a b c : s} : op (op a b) c = op a (op b c)
+--   is_id {a : s} : op a identity = a ∧ op identity a = a
+
+
+def IsIdentity (s : Type) (op : s → s → s) (identity : s) : Prop :=
+  ∀ {a : s}, op a identity = a ∧ op identity a = a
+
+inductive Monoid (s : Type) (op : s → s → s) : Prop
+  | mk
+    (identity : s)
+    (is_assoc : ∀ {a b c : s}, op (op a b) c = op a (op b c))
+    (is_id : IsIdentity s op identity)
+
+
+
+-- theorem nat_add_monoid : Monoid Nat (· + ·) :=
+--   ⟨
+--   0,
+--   by sorry,
+--   by sorry
+--   ⟩
+
+
+-- if x satisfies is_id, and y also satisfies is_id, then x = y
+-- assume you have both x and y.
+-- x + y = x (by is_id of y), and x + y = y (by is_id of x).
+-- therefore x = y.  qed.
+
+
+-- def asdfkaf := nat_add_monoid
+
+
+theorem identity_unique
+  : IsIdentity s op id₁ ∧ IsIdentity s op id₂ →
+    id₁ = id₂ := by
+  intro ⟨p₁, p₂⟩
+  unfold IsIdentity at p₁ p₂
+  have ha₁ := p₂ (a := id₁) |>.left
+  have ha₂ := p₁ (a := id₂) |>.right
+  rewrite [ha₁] at ha₂
+  -- @TODO: make tactic hover work over extension
+  exact ha₂
+
+
+
+
+theorem get_monoid_identity : Monoid s op → ∃ id, IsIdentity s op id := by sorry
+
+
 
 
 
@@ -235,13 +292,13 @@ theorem nats_add_is_assoc {a b c : Nat} :
 
 
 
-theorem nats_add_zero_is_id {a : Nat} : Nat.add a 0 = a ∧ Nat.add 0 a = a :=
-  ⟨Nat.add_zero a, Nat.zero_add a⟩
+-- theorem nats_add_zero_is_id {a : Nat} : Nat.add a 0 = a ∧ Nat.add 0 a = a :=
+--   ⟨Nat.add_zero a, Nat.zero_add a⟩
 
 
-theorem nats_add_is_monoid : Monoid Nat Nat.add 0 :=
-  { is_assoc  :=   nats_add_is_assoc,
-    is_id     :=   nats_add_zero_is_id }
+-- theorem nats_add_is_monoid : Monoid Nat Nat.add 0 :=
+--   { is_assoc  :=   nats_add_is_assoc,
+--     is_id     :=   nats_add_zero_is_id }
 
 
 
@@ -298,6 +355,73 @@ theorem nats_add_is_monoid : Monoid Nat Nat.add 0 :=
 
 
 -- Groups?
+
+
+
+
+
+
+-- def HasInverses {s : Type} (op : s → s → s) (id : s) (inv : s → s) : Prop :=
+--   ∀ (a : s), op a (inv a) = id ∧ op (inv a) a = id
+
+
+-- def HasInverses (s : Type) (op : s → s → s) (id : s) : Prop :=
+--   IsIdentity s op id ∧ -- @TODO: maybe we can relax this?? if it follows from the right side of the conjunction
+--   ∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id
+
+
+
+def HasInverses (s : Type) (op : s → s → s) : Prop :=
+  ∃ id,
+    IsIdentity s op id ∧ -- @TODO: maybe we can relax this?? if it follows from the right side of the conjunction
+    ∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id
+
+
+
+
+-- /-- @TODO: see if we can prove -/
+-- theorem HasInverses.id_is_identity
+--   (s : Type)
+--   (op : s → s → s) (id : s) (has_inverses : ∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id) : IsIdentity s op id := by sorry
+
+
+
+def Group (s : Type) (op : s → s → s) : Prop :=
+  Monoid s op ∧ HasInverses s op
+
+
+-- structure GroupData where
+--   s : Type
+--   op : s → s → s
+--   identity : s
+--   is_monoid : Monoid s op
+--   has_inv : HasInverses s op
+
+structure GroupData (s : Type) where
+  op : s → s → s
+  identity : s
+  is_monoid : Monoid s op
+  has_inv : HasInverses s op
+
+-- def Homomorphism : Prop := ∀ {s t sop top}, Group s sop → Group t top
+
+inductive Homomorphism (s t : Type) : Prop
+  | mk
+    (group_s : Group s sop)
+    (group_t : Group t top)
+    (f : s → t)
+    (h : ∀ (a b : s), f (sop a b) = top (f a) (f b))
+
+
+
+
+
+
+
+
+
+
+
 
 
 
