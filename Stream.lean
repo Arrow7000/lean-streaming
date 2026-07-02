@@ -22,7 +22,7 @@ def mySome : t → Option t := Option.some
 def myNone {t} : Option t := Option.none
 
 
-
+-- 7      : Int
 -- Int    : Type 0
 -- Type 0 : Type 1
 -- Type 1 : Type 2
@@ -116,9 +116,6 @@ theorem empty_list_has_len_0 : EqNat (List.length myEmptyList) 0 := by
 
 
 
-
-namespace NonMutual
-
 inductive Even : Nat → Prop
   | is_zero : Even 0
   | add_two {n} : Even n → Even (n+2)
@@ -189,7 +186,8 @@ theorem even_plus_even_eq_even : Even a → Even b → Even (a+b) := by
 --   is_assoc {a b c : s} : op (op a b) c = op a (op b c)
 --   is_id {a : s} : op a identity = a ∧ op identity a = a
 
-
+/-- `identity` is the identity value in the sense that given any value `a`, doing the op on `a` and `identity` always returns `a`, no matter the order of the operands
+-/
 def IsIdentity (s : Type) (op : s → s → s) (identity : s) : Prop :=
   ∀ {a : s}, op a identity = a ∧ op identity a = a
 
@@ -232,7 +230,10 @@ theorem identity_unique
 
 
 
-theorem get_monoid_identity : Monoid s op → ∃ id, IsIdentity s op id := by sorry
+theorem get_monoid_identity : Monoid s op → ∃ id, IsIdentity s op id := by
+  intro h
+  cases h with
+  | mk id _ isid => exact ⟨id, isid⟩
 
 
 
@@ -383,6 +384,20 @@ def HasInverses (s : Type) (op : s → s → s) : Prop :=
 -- theorem HasInverses.id_is_identity
 --   (s : Type)
 --   (op : s → s → s) (id : s) (has_inverses : ∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id) : IsIdentity s op id := by sorry
+
+/-- No: the `IsIdentity` clause is NOT redundant. The two-sided inverse
+  condition alone does not force `id` to be an identity, so the theorem above
+  is false. Counterexample: the constant operation on `Bool` with `id = false`,
+  where every element trivially has an "inverse" but `op true false = false ≠ true`.
+-/
+theorem inverses_do_not_force_identity :
+    ¬ (∀ (s : Type) (op : s → s → s) (id : s),
+        (∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id) →
+        IsIdentity s op id) := by
+  intro h
+  have hid : IsIdentity Bool (fun _ _ => false) false :=
+    h Bool (fun _ _ => false) false (fun _ => ⟨false, rfl, rfl⟩)
+  exact absurd (hid (a := true)).left (by decide)
 
 
 
