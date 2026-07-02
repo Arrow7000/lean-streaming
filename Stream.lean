@@ -191,11 +191,15 @@ theorem even_plus_even_eq_even : Even a → Even b → Even (a+b) := by
 def IsIdentity (s : Type) (op : s → s → s) (identity : s) : Prop :=
   ∀ {a : s}, op a identity = a ∧ op identity a = a
 
-inductive Monoid (s : Type) (op : s → s → s) : Prop
-  | mk
-    (identity : s)
-    (is_assoc : ∀ {a b c : s}, op (op a b) c = op a (op b c))
-    (is_id : IsIdentity s op identity)
+structure Monoid (s : Type) (op : s → s → s) (identity : s) : Prop where
+  is_assoc : ∀ {a b c : s}, op (op a b) c = op a (op b c)
+  is_id : IsIdentity s op identity
+
+/-- The identity-agnostic version: `(s, op)` is a monoid for *some* identity.
+    Recovers the original, un-indexed meaning of `Monoid`. Note the identity is
+    unique when it exists (`identity_unique`), so nothing is lost by hiding it. -/
+def IsMonoid (s : Type) (op : s → s → s) : Prop :=
+  ∃ identity, Monoid s op identity
 
 
 
@@ -230,10 +234,9 @@ theorem identity_unique
 
 
 
-theorem get_monoid_identity : Monoid s op → ∃ id, IsIdentity s op id := by
-  intro h
-  cases h with
-  | mk id _ isid => exact ⟨id, isid⟩
+theorem get_monoid_identity : IsMonoid s op → ∃ id, IsIdentity s op id := by
+  intro ⟨e, he⟩
+  exact ⟨e, he.is_id⟩
 
 
 
@@ -372,10 +375,12 @@ theorem nats_add_is_assoc {a b c : Nat} :
 
 
 
-def HasInverses (s : Type) (op : s → s → s) : Prop :=
-  ∃ id,
-    IsIdentity s op id ∧ -- @TODO: maybe we can relax this?? if it follows from the right side of the conjunction
-    ∀ (a : s), ∃ (inv_a : s), op a inv_a = id ∧ op inv_a a = id
+/-- Every element has a two-sided inverse *relative to* `identity`. This says
+    nothing about whether `identity` is genuinely an identity — that is `Monoid`'s
+    job (`inverses_do_not_force_identity` shows it can't be inferred here), and
+    `Group` supplies it by sharing the same `identity`. -/
+def HasInverses (s : Type) (op : s → s → s) (identity : s) : Prop :=
+  ∀ (a : s), ∃ (inv_a : s), op a inv_a = identity ∧ op inv_a a = identity
 
 
 
@@ -401,8 +406,23 @@ theorem inverses_do_not_force_identity :
 
 
 
-def Group (s : Type) (op : s → s → s) : Prop :=
-  Monoid s op ∧ HasInverses s op
+def Group (s : Type) (op : s → s → s) (identity : s) : Prop :=
+  Monoid s op identity ∧ HasInverses s op identity
+
+/-- Identity-agnostic version, matching `IsMonoid`: `(s, op)` forms a group for
+    *some* identity (unique when it exists). -/
+def IsGroup (s : Type) (op : s → s → s) : Prop :=
+  ∃ identity, Group s op identity
+
+
+/-- Data-carrying monoid, indexed only over the carrier `s` (so it stays in
+    `Type 0`). `op`/`identity` are projectable fields; `is_monoid` carries the
+    law as a field, so `MonoidData → Monoid …` is a projection and
+    `Monoid … → MonoidData` is just the constructor. -/
+structure MonoidData (s : Type) where
+  op : s → s → s
+  identity : s
+  is_monoid : Monoid s op identity
 
 
 -- structure GroupData where
@@ -415,15 +435,15 @@ def Group (s : Type) (op : s → s → s) : Prop :=
 structure GroupData (s : Type) where
   op : s → s → s
   identity : s
-  is_monoid : Monoid s op
-  has_inv : HasInverses s op
+  is_monoid : Monoid s op identity
+  has_inv : HasInverses s op identity
 
 -- def Homomorphism : Prop := ∀ {s t sop top}, Group s sop → Group t top
 
 inductive Homomorphism (s t : Type) : Prop
   | mk
-    (group_s : Group s sop)
-    (group_t : Group t top)
+    (group_s : IsGroup s sop)
+    (group_t : IsGroup t top)
     (f : s → t)
     (h : ∀ (a b : s), f (sop a b) = top (f a) (f b))
 
