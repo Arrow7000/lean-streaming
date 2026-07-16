@@ -84,4 +84,76 @@ structure MonoidIso (S T : Type) [instS : Monoid S] [instT : Monoid T] where
 
 
 
-instance {S : Type}
+instance : Monoid Nat where
+  mul a b := a + b
+  e := 0
+  mul_assoc := Nat.add_assoc
+  is_right_identity _ := rfl
+  is_left_identity := Nat.zero_add
+
+
+
+def instMonoidHomListNat {S : Type} : MonoidHom (List S) Nat := by
+  refine ⟨List.length, ?_, ?_⟩
+  · intro a b
+    have : a * b = a ++ b := rfl
+    rewrite [this]
+    exact List.length_append
+  · rfl
+
+
+
+
+def rep : Nat → List Unit
+  | Nat.zero => List.nil
+  | Nat.succ n => () :: rep n
+
+def rep2 {S : Type} : (s : S) → Nat → List S
+  | _s, 0 => []
+  | s, n+1 => s :: (rep2 s n)
+
+
+
+def instMonoidHomNatList {S : Type} [inh : Inhabited S] : MonoidHom Nat (List S) := by
+  refine ⟨rep2 inh.default , ?_, ?_⟩
+  · intro a b
+
+    have : Magma.mul a b = a + b := rfl
+    rewrite [this]
+    have : ∀ x y : List S, x * y = x ++ y := by
+      intro x y
+      rfl
+    rewrite [this]
+    clear this
+
+    induction b with
+    | zero =>
+      simp only [Nat.add_zero]
+      have : rep2 inh.default 0 = [] := rfl
+      rewrite [this]
+      simp
+
+    | succ b' ih =>
+      replace ih := ih rfl
+
+      have : rep2 inh.default (b'+1) = rep2 inh.default b' ++ rep2 inh.default 1 := by
+        have : rep2 inh.default 1 = [inh.default] := rfl
+        rewrite [this]
+        conv =>
+          lhs
+          unfold rep2
+
+
+
+
+        simp
+        sorry
+      rewrite [this]
+
+      have : rep2 inh.default (a+(b'+1)) = rep2 inh.default (a+b') ++ rep2 inh.default 1 := by sorry
+      rewrite [this]
+      rewrite [ih]
+      simp
+
+      clear this
+  · rfl
