@@ -11,6 +11,42 @@ class Monoid (M : Type) extends Semigroup M where
   is_left_identity: ∀ a : M, e * a = a
   is_right_identity: ∀ a : M, a * e = a
 
+class Group (M : Type) extends Monoid M where
+  inv : M → M
+  is_left_inverse : ∀ a : M, (inv a) * a = e
+  is_right_inverse : ∀ a : M, a * (inv a) = e
+
+
+
+class Subgroup (M : Type) extends Group M where
+  mem : M → Prop
+  e_mem : mem e
+  mul_closure : ∀ a b, mem a → mem b → mem (a * b)
+  inv_closure : ∀ a, mem a → mem (inv a)
+
+
+
+
+instance {G} [instG : Group G] : Subgroup G where
+  mem := (· = instG.e)
+  e_mem := rfl
+  mul_closure := fun a b a_is_e b_is_e => by
+    rewrite [a_is_e, b_is_e]
+    exact instG.is_left_identity instG.e
+  inv_closure := fun a hise => by
+    subst hise
+    have h₁ := instG.is_left_inverse instG.e
+    have h₂ := instG.is_left_identity instG.e
+    have h₃ : (instG.inv instG.e) * instG.e = (instG.inv instG.e) :=
+      instG.is_right_identity (instG.inv instG.e)
+    rw [h₁] at h₃
+    symm
+    exact h₃
+
+
+
+
+
 theorem left_identity_is_unique {M : Type} [Monoid M]
   (e' : M) (h : ∀ a : M, e' * a = a) : e' = Monoid.e := by
     calc
