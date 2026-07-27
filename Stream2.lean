@@ -27,7 +27,24 @@ class Subgroup (M : Type) extends Group M where
 
 
 
-instance {G} [instG : Group G] : Subgroup G where
+inductive Even : Nat → Prop
+  | is_zero : Even 0
+  | add_two {n} : Even n → Even (n+2)
+
+
+inductive Odd : Nat → Prop
+  | mk_odd : Even n → Odd (n+1)
+
+
+
+-- instance subgroupOfEvenNat : Subgroup Nat where
+--   mem := Even
+--   e_mem := .is_zero
+
+
+
+
+instance instIdentitySubgroupOfGroup {G} [instG : Group G] : Subgroup G where
   mem := (· = instG.e)
   e_mem := rfl
   mul_closure := fun a b a_is_e b_is_e => by
@@ -150,46 +167,100 @@ def rep2 {S : Type} : (s : S) → Nat → List S
 
 
 
-def instMonoidHomNatList {S : Type} [inh : Inhabited S] : MonoidHom Nat (List S) := by
-  refine ⟨rep2 inh.default , ?_, ?_⟩
-  · intro a b
 
-    have : Magma.mul a b = a + b := rfl
-    rewrite [this]
-    have : ∀ x y : List S, x * y = x ++ y := by
-      intro x y
-      rfl
-    rewrite [this]
-    clear this
+-- def hom_codomain [Group S] [Group T]
+--   (hom : MonoidHom S T) : (T → Prop) :=
+--   fun (t : T) => ∃ (s : S), hom.f s = t
 
-    induction b with
-    | zero =>
-      simp only [Nat.add_zero]
-      have : rep2 inh.default 0 = [] := rfl
-      rewrite [this]
-      simp
+theorem MonoidHom.preserves_inv [instS : Group S] [instT : Group T] (hom : MonoidHom S T) : ∀ s : S, instT.inv (hom.f s) = hom.f (instS.inv s) := by
+  intro s
+  have h₁ : s * (Group.inv s) = Monoid.e := Group.is_right_inverse s
+  have h₂ : hom.f (s * Group.inv s) = Monoid.e := by
+    rewrite [h₁]
+    exact hom.preserves_e
+  have h₃ : hom.f (s * Group.inv s) = (hom.f s) * (hom.f (Group.inv s)) := hom.preserves_mul s (Group.inv s)
 
-    | succ b' ih =>
-      replace ih := ih rfl
+  rewrite [h₁] at h₃
+  have h₄ : hom.f Monoid.e = Monoid.e := hom.preserves_e
+  rewrite [h₄] at h₃
+  symm at h₃
 
-      have : rep2 inh.default (b'+1) = rep2 inh.default b' ++ rep2 inh.default 1 := by
-        have : rep2 inh.default 1 = [inh.default] := rfl
-        rewrite [this]
-        conv =>
-          lhs
-          unfold rep2
 
+  have h₅ := hom.preserves_mul (Group.inv s) s
+  have := hom.
+
+  -- exact hom.preserves_inv s
+
+-- TheMathmanProphecies: oh, yeah, you need one of them into e
+-- TheMathmanProphecies: yes, here are the steps: where you are: f(s)*f(s^-1) = e_T
+-- TheMathmanProphecies: if x times y = identity, then y is inverse of x
 
 
 
-        simp
-        sorry
-      rewrite [this]
+def hom_codomain [Group S] [Group T] (hom : MonoidHom S T) (t : T) : Prop :=
+  ∃ (s : S), hom.f s = t
 
-      have : rep2 inh.default (a+(b'+1)) = rep2 inh.default (a+b') ++ rep2 inh.default 1 := by sorry
-      rewrite [this]
-      rewrite [ih]
-      simp
+def hom_codomain_is_subgroup [s : Group S] [t : Group T] (hom: MonoidHom S T) : Subgroup T := by
+  refine ⟨hom_codomain hom, ?_, ?_, ?_⟩
+  · simp [hom_codomain]
+    /- Monoid.e * s, hom.f s-/
+    exists s.e
+    exact hom.preserves_e
 
-      clear this
-  · rfl
+  · intro a b hmema hmemb
+    simp [hom_codomain] at ⊢ hmema hmemb
+    obtain ⟨a',prfa⟩ := hmema
+    obtain ⟨b',prfb⟩ := hmemb
+    exists a' * b'
+    have := hom.preserves_mul a' b'
+    subst prfa prfb
+    exact this
+  · intro a hmem
+    simp [hom_codomain] at ⊢ hmem
+    obtain ⟨a',prfa⟩ := hmem
+    exists Group.inv a'
+
+
+    sorry
+
+
+
+-- def instMonoidHomNatList {S : Type} [inh : Inhabited S] : MonoidHom Nat (List S) := by
+--   refine ⟨rep2 inh.default , ?_, ?_⟩
+--   · intro a b
+
+--     have : Magma.mul a b = a + b := rfl
+--     rewrite [this]
+--     have : ∀ x y : List S, x * y = x ++ y := by
+--       intro x y
+--       rfl
+--     rewrite [this]
+--     clear this
+
+--     induction b with
+--     | zero =>
+--       simp only [Nat.add_zero]
+--       have : rep2 inh.default 0 = [] := rfl
+--       rewrite [this]
+--       simp
+
+--     | succ b' ih =>
+--       replace ih := ih rfl
+
+--       have : rep2 inh.default (b'+1) = rep2 inh.default b' ++ rep2 inh.default 1 := by
+--         have : rep2 inh.default 1 = [inh.default] := rfl
+--         rewrite [this]
+--         conv =>
+--           lhs
+--           unfold rep2
+--         simp
+--         sorry
+--       rewrite [this]
+
+--       have : rep2 inh.default (a+(b'+1)) = rep2 inh.default (a+b') ++ rep2 inh.default 1 := by sorry
+--       rewrite [this]
+--       rewrite [ih]
+--       simp
+
+--       clear this
+--   · rfl

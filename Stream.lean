@@ -453,7 +453,7 @@ inductive Homomorphism (s t : Type) : Prop
 
 
 
-
+def instMonoidEven := Monoid { n : Nat // Even n}
 
 
 
