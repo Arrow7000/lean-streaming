@@ -187,7 +187,30 @@ theorem MonoidHom.preserves_inv [instS : Group S] [instT : Group T] (hom : Monoi
 
 
   have h₅ := hom.preserves_mul (Group.inv s) s
-  have := hom.
+
+  have h₆ : Monoid.e = (hom.f s * hom.f (Group.inv s)) := by grind
+
+  have h₇ : Group.inv (hom.f s) * Monoid.e = Group.inv (hom.f s) * (hom.f s * hom.f (Group.inv s)) := by grind
+
+
+  have : ∀ {a : T}, a * Monoid.e = a := Monoid.is_right_identity _
+
+  rewrite [this] at h₇
+
+  have : ∀ {a : T}, Monoid.e * a = a := Monoid.is_left_identity _
+
+  rewrite [this] at h₇
+
+
+
+
+
+
+
+
+  rewrite [Group.is_left_inverse] at h₅
+
+
 
   -- exact hom.preserves_inv s
 
