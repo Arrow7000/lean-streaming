@@ -78,8 +78,21 @@ theorem right_identity_is_unique {M : Type} [Monoid M]
         Monoid.is_left_identity e' |>.symm
       _ = Monoid.e := h Monoid.e
 
-theorem inverses_are_unique {M : Type} [Monoid M]
-  (a b c: M) (hba : b * a = Monoid.e) (hac : c * a = Monoid.e) : b = c := by sorry
+theorem inverses_are_unique {M : Type} [Group M]
+  (a b c : M) (hba : b * a = Monoid.e) (hac : c * a = Monoid.e) : b = c := by
+  have hb : b = Group.inv a := by
+    calc
+      b = b * Monoid.e := (Monoid.is_right_identity b).symm
+      _ = b * (a * Group.inv a) := by rw [← Group.is_right_inverse a]
+      _ = (b * a) * Group.inv a := (Semigroup.mul_assoc b a (Group.inv a)).symm
+      _ = Group.inv a := by rw [hba, Monoid.is_left_identity]
+  have hc : c = Group.inv a := by
+    calc
+      c = c * Monoid.e := (Monoid.is_right_identity c).symm
+      _ = c * (a * Group.inv a) := by rw [← Group.is_right_inverse a]
+      _ = (c * a) * Group.inv a := (Semigroup.mul_assoc c a (Group.inv a)).symm
+      _ = Group.inv a := by rw [hac, Monoid.is_left_identity]
+  rw [hb, hc]
 
 
 
@@ -174,49 +187,11 @@ def rep2 {S : Type} : (s : S) → Nat → List S
 
 theorem MonoidHom.preserves_inv [instS : Group S] [instT : Group T] (hom : MonoidHom S T) : ∀ s : S, instT.inv (hom.f s) = hom.f (instS.inv s) := by
   intro s
-  have h₁ : s * (Group.inv s) = Monoid.e := Group.is_right_inverse s
-  have h₂ : hom.f (s * Group.inv s) = Monoid.e := by
-    rewrite [h₁]
-    exact hom.preserves_e
-  have h₃ : hom.f (s * Group.inv s) = (hom.f s) * (hom.f (Group.inv s)) := hom.preserves_mul s (Group.inv s)
+  symm
+  apply inverses_are_unique (hom.f s) (hom.f (Group.inv s)) (Group.inv (hom.f s))
+  · rw [← hom.preserves_mul, Group.is_left_inverse, hom.preserves_e]
+  · exact Group.is_left_inverse (hom.f s)
 
-  rewrite [h₁] at h₃
-  have h₄ : hom.f Monoid.e = Monoid.e := hom.preserves_e
-  rewrite [h₄] at h₃
-  symm at h₃
-
-
-  have h₅ := hom.preserves_mul (Group.inv s) s
-
-  have h₆ : Monoid.e = (hom.f s * hom.f (Group.inv s)) := by grind
-
-  have h₇ : Group.inv (hom.f s) * Monoid.e = Group.inv (hom.f s) * (hom.f s * hom.f (Group.inv s)) := by grind
-
-
-  have : ∀ {a : T}, a * Monoid.e = a := Monoid.is_right_identity _
-
-  rewrite [this] at h₇
-
-  have : ∀ {a : T}, Monoid.e * a = a := Monoid.is_left_identity _
-
-  rewrite [this] at h₇
-
-
-
-
-
-
-
-
-  rewrite [Group.is_left_inverse] at h₅
-
-
-
-  -- exact hom.preserves_inv s
-
--- TheMathmanProphecies: oh, yeah, you need one of them into e
--- TheMathmanProphecies: yes, here are the steps: where you are: f(s)*f(s^-1) = e_T
--- TheMathmanProphecies: if x times y = identity, then y is inverse of x
 
 
 
