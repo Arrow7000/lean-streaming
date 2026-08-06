@@ -18,11 +18,87 @@ class Group (M : Type) extends Monoid M where
 
 
 
-class Subgroup (M : Type) extends Group M where
+structure Subgroup (M : Type) [Group M] where
   mem : M → Prop
-  e_mem : mem e
+  e_mem : mem Monoid.e
   mul_closure : ∀ a b, mem a → mem b → mem (a * b)
-  inv_closure : ∀ a, mem a → mem (inv a)
+  inv_closure : ∀ a, mem a → mem (Group.inv a)
+
+
+/- lets us do g ∈ H -/
+instance {G : Type} [Group G] : Membership G (Subgroup G) :=
+  ⟨ (·.mem) ⟩
+
+instance {G : Type} [instG : Group G] (H : Subgroup G) : Group { g : G // g ∈ H } where
+  mul := sorry
+  e := sorry
+  inv := sorry
+  mul_assoc := sorry
+  is_left_identity := sorry
+  is_right_identity := sorry
+  is_left_inverse := sorry
+  is_right_inverse := sorry
+
+def SubgroupIsGroup {G} [Group G] (H : Subgroup G) : Type :=
+  Group { g : G // g ∈ H }
+
+/- after this one, h : H can mean h : {g : G // g ∈ H} -/
+/- note: this is a 2-element bundle, g:G and proof that g ∈ H ie H.member g -/
+instance {G : Type} [Group G] : CoeSort (Subgroup G) Type := ⟨fun H => {g : G // g ∈ H}⟩
+
+theorem Subgroup.elem_ext {G : Type} [Group G] {H : Subgroup G}
+  (x y : H) (h : x.val = y.val) : x = y :=
+  Subtype.ext h
+
+
+
+-- instance {G : Type} [instG : Group G] (H : Subgroup G) : Group H where
+--   mul := fun x y => ⟨x.val * y.val, H.mul_closure x.val y.val x.property y.property⟩
+--   e := ⟨Monoid.e, H.e_is_member⟩
+--   inv := fun x => ⟨Group.inv x.val, H.inv_closure x.val x.property⟩
+
+
+-- SubgroupIsGroup H
+/- inv := fun x => ⟨Group.inv x.val, H.inv_closure x.val x.property⟩ -/
+
+def every_subgroup_is_group [Group G] :
+  (H : Subgroup G) → SubgroupIsGroup H := by
+  intro H
+  simp [SubgroupIsGroup]
+  refine ⟨Group.inv, ?is_left_inverse, ?is_right_inverse⟩
+  ·
+    intro a
+    expose_names
+
+    -- have := inst.is_left_inverse (M := Subtype H.mem) a
+
+
+    obtain ⟨aval,aprf⟩ := a
+    simp at this
+
+
+    have : aval = ⟨aval,aprf⟩ := by
+
+      have := Subtype.ex
+    have := Subgroup.elem_ext _ _ this
+
+
+    unfold a
+  sorry
+
+
+/- this one lets us do: h : H can mean h : {g : G // g ∈ H} -/
+/- note: this is a 2-element bundle, g:G and proof that g ∈ H ie H.mem g  -/
+-- instance {G : Type} [Group G] : CoeSort (Subgroup G) Type := ⟨fun H => {g : G // g ∈ H}⟩
+
+-- def OfSubgroup {H} [Subgroup H] (h : H)
+
+
+def IsSubgroupMem [Group G] (H : Subgroup G) (g : G) (h : H)
+
+
+theorem Subgroup.elem_ext {G : Type} [Group G] {H : Subgroup G}
+  (x y : G) (xsub : x ∈ H) (ysub : y ∈ H) (h : x = y) : x = y := by sorry
 
 
 
