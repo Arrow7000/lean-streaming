@@ -18,8 +18,8 @@ class Group (M : Type) extends Monoid M where
 
 
 
-structure Subgroup (M : Type) [Group M] where
-  mem : M → Prop
+structure Subgroup (G : Type) [Group G] where
+  mem : G → Prop
   e_mem : mem Monoid.e
   mul_closure : ∀ a b, mem a → mem b → mem (a * b)
   inv_closure : ∀ a, mem a → mem (Group.inv a)
@@ -29,26 +29,41 @@ structure Subgroup (M : Type) [Group M] where
 instance {G : Type} [Group G] : Membership G (Subgroup G) :=
   ⟨ (·.mem) ⟩
 
-instance {G : Type} [instG : Group G] (H : Subgroup G) : Group { g : G // g ∈ H } where
-  mul := sorry
-  e := sorry
-  inv := sorry
-  mul_assoc := sorry
-  is_left_identity := sorry
-  is_right_identity := sorry
-  is_left_inverse := sorry
-  is_right_inverse := sorry
-
-def SubgroupIsGroup {G} [Group G] (H : Subgroup G) : Type :=
-  Group { g : G // g ∈ H }
-
 /- after this one, h : H can mean h : {g : G // g ∈ H} -/
 /- note: this is a 2-element bundle, g:G and proof that g ∈ H ie H.member g -/
-instance {G : Type} [Group G] : CoeSort (Subgroup G) Type := ⟨fun H => {g : G // g ∈ H}⟩
+instance {G : Type} [Group G] : CoeSort (Subgroup G) Type := ⟨fun H => { g : G // g ∈ H }⟩
 
 theorem Subgroup.elem_ext {G : Type} [Group G] {H : Subgroup G}
   (x y : H) (h : x.val = y.val) : x = y :=
   Subtype.ext h
+
+
+
+instance {G : Type} [instG : Group G] (H : Subgroup G) : Group { g : G // g ∈ H } where
+  mul a b :=
+    ⟨ a.val * b.val,
+      H.mul_closure a.val b.val a.property b.property⟩
+  e := ⟨ Monoid.e, H.e_mem ⟩
+  inv a :=
+    ⟨ Group.inv a, H.inv_closure a.val a.property ⟩
+  mul_assoc a b c :=
+    Subtype.ext (Semigroup.mul_assoc a.val b.val c.val)
+  is_left_identity a :=
+    Subtype.ext (Monoid.is_left_identity a.val)
+  is_right_identity a :=
+    Subtype.ext (Monoid.is_right_identity a.val)
+  is_left_inverse a :=
+    Subtype.ext (Group.is_left_inverse a.val)
+  is_right_inverse a :=
+    Subtype.ext (Group.is_right_inverse a.val)
+
+
+
+
+def SubgroupIsGroup {G} [Group G] (H : Subgroup G) : Type :=
+  Group { g : G // g ∈ H }
+
+
 
 
 
@@ -61,30 +76,30 @@ theorem Subgroup.elem_ext {G : Type} [Group G] {H : Subgroup G}
 -- SubgroupIsGroup H
 /- inv := fun x => ⟨Group.inv x.val, H.inv_closure x.val x.property⟩ -/
 
-def every_subgroup_is_group [Group G] :
-  (H : Subgroup G) → SubgroupIsGroup H := by
-  intro H
-  simp [SubgroupIsGroup]
-  refine ⟨Group.inv, ?is_left_inverse, ?is_right_inverse⟩
-  ·
-    intro a
-    expose_names
+-- def every_subgroup_is_group [Group G] :
+--   (H : Subgroup G) → SubgroupIsGroup H := by
+--   intro H
+--   simp [SubgroupIsGroup]
+--   refine ⟨Group.inv, ?is_left_inverse, ?is_right_inverse⟩
+--   ·
+--     intro a
+--     expose_names
 
-    -- have := inst.is_left_inverse (M := Subtype H.mem) a
-
-
-    obtain ⟨aval,aprf⟩ := a
-    simp at this
+--     -- have := inst.is_left_inverse (M := Subtype H.mem) a
 
 
-    have : aval = ⟨aval,aprf⟩ := by
-
-      have := Subtype.ex
-    have := Subgroup.elem_ext _ _ this
+--     obtain ⟨aval,aprf⟩ := a
+--     simp at this
 
 
-    unfold a
-  sorry
+--     have : aval = ⟨aval,aprf⟩ := by
+
+--       have := Subtype.ex
+--     have := Subgroup.elem_ext _ _ this
+
+
+--     unfold a
+--   sorry
 
 
 /- this one lets us do: h : H can mean h : {g : G // g ∈ H} -/
@@ -94,11 +109,8 @@ def every_subgroup_is_group [Group G] :
 -- def OfSubgroup {H} [Subgroup H] (h : H)
 
 
-def IsSubgroupMem [Group G] (H : Subgroup G) (g : G) (h : H)
+-- def IsSubgroupMem [Group G] (H : Subgroup G) (g : G) (h : H)
 
-
-theorem Subgroup.elem_ext {G : Type} [Group G] {H : Subgroup G}
-  (x y : G) (xsub : x ∈ H) (ysub : y ∈ H) (h : x = y) : x = y := by sorry
 
 
 
@@ -154,7 +166,7 @@ theorem right_identity_is_unique {M : Type} [Monoid M]
         Monoid.is_left_identity e' |>.symm
       _ = Monoid.e := h Monoid.e
 
-theorem inverses_are_unique {M : Type} [Group M]
+theorem Group.inverses_are_unique {M : Type} [Group M]
   (a b c : M) (hba : b * a = Monoid.e) (hac : c * a = Monoid.e) : b = c := by
   have hb : b = Group.inv a := by
     calc
@@ -257,14 +269,11 @@ def rep2 {S : Type} : (s : S) → Nat → List S
 
 
 
--- def hom_codomain [Group S] [Group T]
---   (hom : MonoidHom S T) : (T → Prop) :=
---   fun (t : T) => ∃ (s : S), hom.f s = t
 
 theorem MonoidHom.preserves_inv [instS : Group S] [instT : Group T] (hom : MonoidHom S T) : ∀ s : S, instT.inv (hom.f s) = hom.f (instS.inv s) := by
   intro s
   symm
-  apply inverses_are_unique (hom.f s) (hom.f (Group.inv s)) (Group.inv (hom.f s))
+  apply Group.inverses_are_unique (hom.f s) (hom.f (Group.inv s)) (Group.inv (hom.f s))
   · rw [← hom.preserves_mul, Group.is_left_inverse, hom.preserves_e]
   · exact Group.is_left_inverse (hom.f s)
 
@@ -274,67 +283,74 @@ theorem MonoidHom.preserves_inv [instS : Group S] [instT : Group T] (hom : Monoi
 def hom_codomain [Group S] [Group T] (hom : MonoidHom S T) (t : T) : Prop :=
   ∃ (s : S), hom.f s = t
 
-def hom_codomain_is_subgroup [s : Group S] [t : Group T] (hom: MonoidHom S T) : Subgroup T := by
-  refine ⟨hom_codomain hom, ?_, ?_, ?_⟩
-  · simp [hom_codomain]
+/-- The image of a homomorphism is a subgroup! -/
+def imageSubgroup {G H} [g : Group G] [h : Group H] (φ : MonoidHom G H) : Subgroup H := {
+  mem := hom_codomain φ
+  e_mem := by
+    simp [hom_codomain]
     /- Monoid.e * s, hom.f s-/
-    exists s.e
-    exact hom.preserves_e
-
-  · intro a b hmema hmemb
+    exists g.e
+    exact φ.preserves_e
+  mul_closure := by
+    intro a b hmema hmemb
     simp [hom_codomain] at ⊢ hmema hmemb
     obtain ⟨a',prfa⟩ := hmema
     obtain ⟨b',prfb⟩ := hmemb
     exists a' * b'
-    have := hom.preserves_mul a' b'
+    have := φ.preserves_mul a' b'
     subst prfa prfb
     exact this
-  · intro a hmem
+  inv_closure := by
+    intro a hmem
     simp [hom_codomain] at ⊢ hmem
     obtain ⟨a',prfa⟩ := hmem
     exists Group.inv a'
+    have := φ.preserves_inv a'
+    symm
+    rewrite [prfa] at this
+    exact this
+  }
 
 
-    sorry
+def kernelMember {G H} [Group G] [Group H] (φ : MonoidHom G H) (g : G) : Prop :=
+  φ.f g = Monoid.e
 
 
+/- if h ∈ H : NormalSubgroup G, then g * h * inv(g) ∈   -/
+structure NormalSubgroup (G : Type) [Group G] extends Subgroup G where
+  conjugate_closure :
+    ∀ g h : G, mem h → mem (g * h * Group.inv g)
 
--- def instMonoidHomNatList {S : Type} [inh : Inhabited S] : MonoidHom Nat (List S) := by
---   refine ⟨rep2 inh.default , ?_, ?_⟩
---   · intro a b
 
---     have : Magma.mul a b = a + b := rfl
---     rewrite [this]
---     have : ∀ x y : List S, x * y = x ++ y := by
---       intro x y
---       rfl
---     rewrite [this]
---     clear this
+def kernelIsNormalSubgroup {G H} [instG : Group G] [Group H] (φ : MonoidHom G H) : NormalSubgroup G where
 
---     induction b with
---     | zero =>
---       simp only [Nat.add_zero]
---       have : rep2 inh.default 0 = [] := rfl
---       rewrite [this]
---       simp
+  mem := kernelMember φ
 
---     | succ b' ih =>
---       replace ih := ih rfl
+  e_mem := φ.preserves_e
 
---       have : rep2 inh.default (b'+1) = rep2 inh.default b' ++ rep2 inh.default 1 := by
---         have : rep2 inh.default 1 = [inh.default] := rfl
---         rewrite [this]
---         conv =>
---           lhs
---           unfold rep2
---         simp
---         sorry
---       rewrite [this]
+  mul_closure := by
+    intro a b amem bmem
+    simp [kernelMember] at ⊢ amem bmem
+    rw [φ.preserves_mul a b, amem, bmem, Monoid.is_left_identity]
 
---       have : rep2 inh.default (a+(b'+1)) = rep2 inh.default (a+b') ++ rep2 inh.default 1 := by sorry
---       rewrite [this]
---       rewrite [ih]
---       simp
+  inv_closure := by
+    intro a amem
+    /- note: e = a * inv(a) => e = φ(e) = φ(a * inv a) = φ(a) * φ(inv a) -/
+    simp [kernelMember] at ⊢ amem
+    have h : Monoid.e = (φ.f a) * (φ.f (Group.inv a)) := by
+      calc
+        Monoid.e = φ.f Monoid.e := φ.preserves_e.symm
+        _ = φ.f (a * Group.inv a) := by
+          rewrite [Group.is_right_inverse a]
+          rfl
+        _ = (φ.f a) * φ.f (Group.inv a) := by
+          rewrite [φ.preserves_mul]
+          rfl
 
---       clear this
---   · rfl
+
+    rw [amem, Monoid.is_left_identity] at h
+    exact h.symm
+
+  conjugate_closure := sorry
+
+/- φ.f Group.inv a = Group.inv (φ.f a) -/
