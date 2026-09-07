@@ -351,6 +351,110 @@ def kernelIsNormalSubgroup {G H} [instG : Group G] [Group H] (φ : MonoidHom G H
     rw [amem, Monoid.is_left_identity] at h
     exact h.symm
 
-  conjugate_closure := sorry
+  conjugate_closure := by
+    intro g h hkmem
+    simp [kernelMember] at ⊢ hkmem
+    /-  φ(a*b) = φ(a)*φ(b) -/
+    rw [φ.preserves_mul,φ.preserves_mul]
+    rw [hkmem]
+    rw [Monoid.is_right_identity]
+    rw [← φ.preserves_mul]
+    rw [Group.is_right_inverse]
+    rw [φ.preserves_e]
 
-/- φ.f Group.inv a = Group.inv (φ.f a) -/
+
+class Finite (T : Type) where
+  elems : List T
+  nodup : List.Nodup elems
+  complete : ∀ t : T, t ∈ elems
+
+
+def card (T : Type) [fin : Finite T] : Nat :=
+  fin.elems.length
+
+def pow {G : Type} [Monoid G] (g : G) : Nat → G
+  | 0 => Monoid.e
+  | n + 1 => g * pow g n
+
+
+
+def cyclic_subgroup {G : Type} [Group G] [Finite G] (g : G) : Subgroup G where
+  mem := fun x => ∃ (k : Nat), pow g k = x
+  e_mem := sorry
+  mul_closure := sorry
+  inv_closure := sorry
+
+instance subgroup_fin_if_group_fin {T : Type} [fin : Finite T] (l : List T) (lnodup : l.Nodup) : Finite {t // t ∈ l} := by
+  -- let l' : List { t // t ∈ l } := l.attach
+  -- refine ⟨l', ?_, ?_⟩
+  -- ·
+  --   expose_names
+  --   have : l'.Nodup := List.Nodup.sublist (l₂ := fin.elems.attach) ?_ fin.nodup
+    sorry
+
+
+
+
+def OrderCandidate {G : Type} [Group G] [Finite G] (g : G) (n : Nat) : Prop :=
+  n > 0 ∧ pow g n = Monoid.e
+
+
+def Order {G : Type} [Group G] [Finite G] (g : G) (n : Nat) : Prop :=
+  OrderCandidate g n ∧
+  (∀ x, OrderCandidate g x → n ≤ x)
+
+structure IsOrder {G : Type} [Group G] [Finite G] (g : G) (n : Nat) : Prop where
+  pow_eq : OrderCandidate g n
+  minimal : ∀ m : Nat, OrderCandidate g m → n ≤ m
+
+
+theorem exists_order {G : Type} [Group G] [Finite G] (g : G) : ∃ n : Nat, IsOrder g n := by sorry
+
+
+
+
+-- def getOrder {G : Type} [Group G] [fin : Finite G] (g : G) : {n // Order g n} :=
+--   getOrder' g
+--   where
+--   getOrder'
+
+def getOrderHelper {G : Type} [Group G] [fin : Finite G] (g : G) (n : Nat) (hlcard : n ≤ card G) : Nat :=
+  match n with
+  | 0 => getOrderHelper g (currN+1)
+
+  | n'+1 =>
+    if h : pow g n = Monoid.e then
+
+
+
+
+theorem getOrder_gets_Order {G : Type} [Group G] [fin : Finite G] : getOrder g = n → Order g n := by sorry
+
+
+def OrderCandidate2 {G : Type} [Group G] [Finite G] (g : G) (n : Nat) : Prop :=
+  n ≤ card G ∧ OrderCandidate g n
+
+
+
+theorem order_exists {G : Type} [Group G] [Finite G] (g : G) : ∃ n, OrderCandidate g n := sorry
+
+
+theorem order_leq_card {G : Type} [Group G] [Finite G] (g : G) :
+  ∃ (n : Nat), OrderCandidate g n → n ≤ card G := by sorry
+
+
+
+
+/- [e, g, g^2, g^3, ... , g^(card G)].length = 1 + card G: g^i = g^k with i != k
+   if g^i = g^k, multiply by (Group.inv g)^i = (Group.inv g)*(Group.inv g)*...
+     g^i * g^k = g^(i+k)
+     Monoid.e = (Group.inv g)^i * g^k = g^(k-i)
+     Monoid.e = g^(k-i)
+-/
+
+theorem fermats_little {G : Type} [Group G] [Finite G] (g : G) : pow g (card G) = Monoid.e := sorry
+
+
+
+/-- @TODO: prove that if `Finite G` then `Finite (Subgroup G)`, that would let us remove `[Finite H]` -/
+theorem lagranges [Group G] [Finite G] (H : Subgroup G) [Finite H] : ∃ n : Nat, Nat.mul (card H) n = card G := by sorry
